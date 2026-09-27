@@ -14,27 +14,27 @@
 //     };
 // }
 
-// pub mod derive_alias {
-//     mod foo {
-//         derive_aliases::define! {
-//             #![export_derive_aliases]
+pub mod derive_alias {
+    mod foo {
+        derive_aliases::define! {
+            #![export_derive_aliases]
 
-//             Eq = ::core::cmp::Eq, ::core::cmp::PartialEq;
-//             AndMore = ::std::hash::Hash, ..Ord, ::core::clone::Clone, ::core::marker::Copy, ::core::default::Default;
-//         }
-//     }
-//     mod bar {
-//         derive_aliases::define! {
-//             Ord = ::core::cmp::PartialOrd, ::core::cmp::Ord, ..Eq;
-//             // ..Ord and ..Eq are tested together on purpose.
-//             // Their expansions intersect, but `Eq` is an external alias and we want to detect that it works correctly
-//             Everything = ::std::hash::Hash, ..Ord, ..Eq, ::core::marker::Copy, ::core::clone::Clone, ::core::default::Default;
-//         }
-//     }
+            Eq = ::core::cmp::Eq, ::core::cmp::PartialEq;
+            AndMore = ::std::hash::Hash, ..Ord, ::core::clone::Clone, ::core::marker::Copy, ::core::default::Default;
+        }
+    }
+    mod bar {
+        derive_aliases::define! {
+            Ord = ::core::cmp::PartialOrd, ::core::cmp::Ord, ..Eq;
+            // ..Ord and ..Eq are tested together on purpose.
+            // Their expansions intersect, but `Eq` is an external alias and we want to detect that it works correctly
+            Everything = ::std::hash::Hash, ..Ord, ..Eq, ::core::marker::Copy, ::core::clone::Clone, ::core::default::Default;
+        }
+    }
 
-//     pub(crate) use bar::{Everything, Ord};
-//     pub use foo::*;
-// }
+    pub(crate) use bar::{Everything, Ord};
+    pub use foo::*;
+}
 
 // assert_impls!(a [Clone] => Clone);
 // assert_impls!(b [..Eq] => Eq, PartialEq);

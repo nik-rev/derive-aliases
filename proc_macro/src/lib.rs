@@ -79,7 +79,11 @@ pub fn define(tts: TokenStream) -> TokenStream {
 /// See the [crate-level](https://docs.rs/derive_aliases/latest/derive_aliases) documentation for details
 #[proc_macro_attribute]
 pub fn derive(attr: TokenStream, item: TokenStream) -> TokenStream {
-    derive::derive(TokenStream::new(), attr, item)
+    let a = derive::derive(TokenStream::new(), attr, item);
+
+    // panic!("{a}");
+
+    a
 }
 
 #[doc(hidden)]

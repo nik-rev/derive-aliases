@@ -234,36 +234,70 @@ pub fn derive(attrs_before: TokenStream, attr: TokenStream, item: TokenStream) -
             )),
         ];
 
-        // The item with #[derive] attribute applied at the top
-        let ts = TokenStream::from_iter(
-            attrs_before
-                .into_iter()
-                .chain(derive_attr)
-                .chain(item_tokens)
-                .chain(compile_errors),
-        );
+        TokenStream::from_iter([
+            TokenTree::Punct(Punct::new(':', Spacing::Joint)),
+            TokenTree::Punct(Punct::new(':', Spacing::Joint)),
+            TokenTree::Ident(Ident::new("derive_aliases", Span::call_site())),
+            TokenTree::Punct(Punct::new(':', Spacing::Joint)),
+            TokenTree::Punct(Punct::new(':', Spacing::Joint)),
+            TokenTree::Ident(Ident::new("forward_derives", Span::call_site())),
+            TokenTree::Punct(Punct::new('!', Spacing::Joint)),
+            TokenTree::Group(Group::new(
+                Delimiter::Brace,
+                TokenStream::from_iter([
+                    TokenTree::Group(Group::new(
+                        Delimiter::Parenthesis,
+                        TokenStream::from_iter(attrs_before.into_iter().chain(derive_attr)),
+                    )),
+                    TokenTree::Group(Group::new(
+                        Delimiter::Bracket,
+                        TokenStream::from_iter(item_tokens),
+                    )),
+                ]),
+            )),
+        ])
 
-        if option_env!("DERIVE_ALIASES_ANNOTATION_TEST").is_some() {
-            // inside of our annotation tests, we use "trace_macros(true)" -
-            // but that doesn't expand attribute macros, only declarative macros.
-            //
-            // And because when the `derive` macro receives no aliases as arguments it doesn't expand
-            // to the invocation of a declarative macro; it expands to attribute macros (namely std::derive)
-            //
-            // To fix that, we wrap the entire output inside of a macro call that is just the
-            // identity that returns all receives tokens. Now `trace_macros!(true)` will show
-            // the expansion of this macro.
-            TokenStream::from_iter([
-                TokenTree::Ident(Ident::new(
-                    "required_for_annotation_tests",
-                    Span::call_site(),
-                )),
-                TokenTree::Punct(Punct::new('!', Spacing::Joint)),
-                TokenTree::Group(Group::new(Delimiter::Brace, ts)),
-            ])
-        } else {
-            ts
-        }
+        // derive_aliases::forward_derives! {
+        //     (
+        //         #[::core::prelude::v1::derive(::serde::Serialize, ::serde::Deserialize, ::std::fmt::Debug)]
+        //     )
+        //     [
+        //         #[serde(deny_unknown_fields)]
+        //         #[derive(..Clone)]
+        //         struct mixed_path_and_alias {}
+        //     ]
+        // }
+
+        // // The item with #[derive] attribute applied at the top
+        // let ts = TokenStream::from_iter(
+        //     attrs_before
+        //         .into_iter()
+        //         .chain(derive_attr)
+        //         .chain(item_tokens)
+        //         .chain(compile_errors),
+        // );
+
+        // if option_env!("DERIVE_ALIASES_ANNOTATION_TEST").is_some() {
+        //     // inside of our annotation tests, we use "trace_macros(true)" -
+        //     // but that doesn't expand attribute macros, only declarative macros.
+        //     //
+        //     // And because when the `derive` macro receives no aliases as arguments it doesn't expand
+        //     // to the invocation of a declarative macro; it expands to attribute macros (namely std::derive)
+        //     //
+        //     // To fix that, we wrap the entire output inside of a macro call that is just the
+        //     // identity that returns all receives tokens. Now `trace_macros!(true)` will show
+        //     // the expansion of this macro.
+        //     TokenStream::from_iter([
+        //         TokenTree::Ident(Ident::new(
+        //             "required_for_annotation_tests",
+        //             Span::call_site(),
+        //         )),
+        //         TokenTree::Punct(Punct::new('!', Spacing::Joint)),
+        //         TokenTree::Group(Group::new(Delimiter::Brace, ts)),
+        //     ])
+        // } else {
+        //     ts
+        // }
     }
 }
 

@@ -47,6 +47,8 @@ itertools = "0.14.0"
 annotate-snippets = "0.12.13"
 anstream = "1.0.0"
 pretty_assertions = "1.4.1"
+syn = { version = "2.0.117", features = ["full"] }
+prettyplease = "0.2.37"
 
 [lints.rust]
 unexpected-cfgs = "allow"

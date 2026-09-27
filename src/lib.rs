@@ -571,8 +571,6 @@ macro_rules! __internal_derive_aliases_new_alias {
                 //
                 // Now let's forward to the inner alias to process further
                 (#
-                    $_ attrs_before:tt
-
                     // <next-alias>
                     [$_ ( $_ Alias_path:tt )*]
 
@@ -594,8 +592,6 @@ macro_rules! __internal_derive_aliases_new_alias {
                     //
                     // <next-alias>
                     $_ ( $_ Alias_path )* ! {
-                        $_ attrs_before
-
                         // Call insides of the macro
                         //
                         // <next-alias-args>
@@ -631,8 +627,6 @@ macro_rules! __internal_derive_aliases_new_alias {
                 $(
                     // Remove a single CURRENT derive from the set
                     (#
-                        $_ attrs_before:tt
-
                         // <next-alias>
                         $_ next_alias:tt
 
@@ -667,8 +661,6 @@ macro_rules! __internal_derive_aliases_new_alias {
                         crate::derive_alias::$NAME! {
                             #
 
-                            $_ attrs_before
-
                             // <next-alias>
                             $_ next_alias
 
@@ -692,8 +684,6 @@ macro_rules! __internal_derive_aliases_new_alias {
 
                 // Everything else is just added as-is
                 (#
-                    $_ attrs_before:tt
-
                     // <next-alias>
                     $_ next_alias:tt
                     // <next-alias-args>
@@ -725,8 +715,6 @@ macro_rules! __internal_derive_aliases_new_alias {
                     crate::derive_alias::$NAME! {
                         // <next-alias>
                         #
-
-                        $_ attrs_before
 
                         $_ next_alias
 
@@ -1017,8 +1005,6 @@ macro_rules! __internal_derive_aliases_new_alias {
                 ///////////////////////////////////////////////////////////////
 
                 (
-                    $_ attrs_before:tt
-
                     // <next-alias>
                     $_ next_alias:tt
 
@@ -1033,8 +1019,6 @@ macro_rules! __internal_derive_aliases_new_alias {
                 ) => {
                     // BEGIN the de-duplication process
                     crate::derive_alias::$NAME! { #
-                        $_ attrs_before
-
                         // <next-alias>
                         $_ next_alias
 
@@ -1228,6 +1212,86 @@ macro_rules! __internal_derive_aliases_new_alias {
     }
 }
 
+#[macro_export]
+macro_rules! uwu {
+    (=
+        $attrs_before:tt
+
+        [
+            #[derive $derive_args:tt]
+            $($item:tt)*
+        ]
+    ) => {
+        ::derive_aliases::fold_attr! {
+            $attrs_before
+            $derive_args
+            [$($item)*]
+        }
+    };
+    (=
+        $attrs_before:tt
+
+        [
+            #[derive_aliases::derive $derive_args:tt]
+            $($item:tt)*
+        ]
+    ) => {
+        ::derive_aliases::fold_attr! {
+            $attrs_before
+            $derive_args
+            [$($item)*]
+        }
+    };
+    (=
+        $attrs_before:tt
+
+        [
+            #[::derive_aliases::derive $derive_args:tt]
+            $($item:tt)*
+        ]
+    ) => {
+        ::derive_aliases::fold_attr! {
+            $_ attrs_before
+            $_ derive_args
+            [$_($_ item)*]
+        }
+    };
+
+    // not a derive attribute, add it to the list
+
+    (=
+        (
+            $($attrs_before:tt)*
+        )
+
+        [
+            #[$($attr:tt)*]
+            $($item:tt)*
+        ]
+    ) => {
+        crate::derive_alias::$NAME! { =
+            (
+                $($attrs_before)*
+                #[$($attr)*]
+            )
+
+            [
+                $($item)*
+            ]
+        }
+    };
+
+    // no more attributes on item at ALL, emit item with all attributes
+    //
+    // THIS IS THE FINAL ARM.
+    (=
+        $attrs:tt
+        $item:tt
+    ) => {
+        $_ crate::output_tokens! { $_ attrs $_ item }
+    };
+}
+
 #[doc(hidden)]
 #[cfg(not(feature = "__integration_test"))]
 #[macro_export]
@@ -1276,6 +1340,7 @@ macro_rules! test {
         // expansion of `derive_aliases::derive` will call this macro.
         //
         // as an argument, this macro receives the attributes of the expansion.
+        #[macro_export]
         macro_rules! $ident {
             ([$$($$item:tt)*]
                 $($expected_attr)*
@@ -1303,13 +1368,84 @@ macro_rules! test {
         #[allow(nonstandard_style)]
         fn $ident() {
             if !$ident::TEST_ATTR.is_empty() {
+                let actual = ::itertools::Itertools::join(&mut $ident::TEST_ATTR.split_whitespace(), "");
+                let actual = format!("{actual} struct x;");
+                let actual = ::prettyplease::unparse(&::syn::parse_str(&actual).unwrap());
+                let actual = ::itertools::Itertools::join(&mut actual.lines().take(actual.lines().count() - 1), "\n");
+
+                let expected = ::itertools::Itertools::join(&mut stringify!($($expected_attr)*).split_whitespace(), "");
+                let expected = format!("{expected} struct x;");
+                let expected = ::prettyplease::unparse(&::syn::parse_str(&expected).unwrap());
+                let expected = ::itertools::Itertools::join(&mut expected.lines().take(expected.lines().count() - 1), "\n");
+
+                println!("{:⎯^80}\n\n{actual}\n", " ACTUAL ");
+
+                println!("{:⎯^80}\n\n{expected}\n\n{:⎯^80}", " EXPECTED ", "");
+
                 pretty_assertions::assert_str_eq!(
-                    ::itertools::Itertools::join(&mut $ident::TEST_ATTR.split_whitespace(), ""),
-                    ::itertools::Itertools::join(&mut stringify!($($expected_attr)*).split_whitespace(), ""),
-                    "derive alias expansion failed: {}",
-                    $ident::TEST_ITEM
+                    actual,
+                    expected,
+                    "derive alias expansion failed",
                 );
             }
+        }
+    };
+}
+
+#[doc(hidden)]
+#[macro_export]
+macro_rules! forward_derives {
+    (
+        $attrs_before:tt
+        [
+            #[derive $derive_args:tt]
+            $($item:tt)*
+        ]
+    ) => {
+        ::derive_aliases::fold_attr!{
+            $attrs_before
+            $derive_args
+            [$($item)*]
+        }
+    };
+    (
+        $attrs_before:tt
+        [
+            #[derive_aliases::derive $derive_args:tt]
+            $($item:tt)*]
+    ) => {
+        ::derive_aliases::fold_attr!{
+            $attrs_before
+            $derive_args
+            [$($item)*]
+        }
+    };
+    (
+        $attrs_before:tt
+        [
+            #[::derive_aliases::derive $derive_args:tt]
+            $($item:tt)*
+        ]
+    ) => {
+        ::derive_aliases::fold_attr!{
+            $attrs_before
+            $derive_args
+            [$($item)*]
+        }
+    };
+    (
+        ($($attrs_before:tt)*)
+        [#[$($attr:tt)*]$($item:tt)*]
+    ) => {
+        $crate::forward_derives!{
+            ($($attrs_before)* #[$($attr)*])
+            [$($item)*]
+        }
+    };
+    ($attrs:tt $item:tt) => {
+        $crate::output_tokens!{
+            $attrs
+            $item
         }
     };
 }
